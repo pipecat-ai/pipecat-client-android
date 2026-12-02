@@ -1,9 +1,9 @@
-# Unreleased
+# 1.3.0
 
 ### Added
 
 - Added support for RTVI protocol 2.3.0: the client reports `"2.3.0"` in `client-ready`. The protocol's types are generated from Pipecat's AsyncAPI document of the protocol, vendored in `spec/`, by `scripts/rtvi_protocol.py`.
-- `BotOutputData` has `willBeSpoken`, `spokenStatus`, `spokenProgress` and `segmentId`, enabling word-level TTS progress tracking; `outputType`, which bots older than 2.3.0 fill in through `aggregated_by`; and `delivery`.
+- `BotOutputData` has `outputType`, which bots older than 2.3.0 fill in through `aggregated_by`, and `delivery`.
 - Function calls the bot reports with `llm-function-call-in-progress` now run the handler registered with `registerFunctionCallHandler()`, which answers the bot with its result. New callbacks `onLLMFunctionCallStarted`, `onLLMFunctionCallInProgress` and `onLLMFunctionCallStopped` report a call's lifecycle.
 - New callbacks for the rest of the bot's messages: `onBotInterrupted`, `onUserMuteStarted`, `onUserMuteStopped`, `onUserInput`, `onUserLLMText`, `onVADUserStartedSpeaking`, `onVADUserStoppedSpeaking`, `onServerUserAudioLevel`, `onServerBotAudioLevel`, `onSystemLog`, `onBotLLMMarker`, `onSTTRawText`, `onLLMRawText` and `onTTSRawText`, each with an empty default implementation.
 - `onBotError` reports an error the bot sends with whether it's fatal, after `onBackendError`.
@@ -12,7 +12,6 @@
 - Added `sendFile()`, which sends the bot's LLM a file with text that goes with it (RTVI 2.2.0+). Build the file with `RTVIFile(data, format, name)` or `RTVIFile(url, format, name)`. A file too large for the transport to send in a message is uploaded first, to the `fileUploadUrl` the start-bot response advertises or else the new `PipecatClientOptions.fileUploadEndpoint`, and sent by its URL. Transports report how large a message they send with the new `Transport.maxMessageSize`, 64 KiB by default.
 - Added `sendDTMF()`, which sends DTMF keypresses such as `"123#"` (RTVI 2.0.0+).
 - `onClientUserAudioLevel` and `onClientBotAudioLevel` report how loud the user's and the bot's audio are, as the transport measures them on the device. Their names set them apart from `onServerUserAudioLevel` and `onServerBotAudioLevel`, which report the levels the bot measures.
-- The client now logs a warning when the bot is running an older RTVI protocol version than the client.
 
 ### Changed
 
@@ -29,8 +28,27 @@
 - `onBotTranscript` is deprecated: use `onBotOutput`.
 - `onLLMFunctionCall` is deprecated: use `registerFunctionCallHandler()` to answer a function call, or `onLLMFunctionCallInProgress` to follow it. Only bots that send the deprecated `llm-function-call` invoke it.
 - `onUserAudioLevel(level: Float)` and `onRemoteAudioLevel` are deprecated: use `onClientUserAudioLevel` and `onClientBotAudioLevel` instead. Transports still report levels through them, and their default implementations call the new callbacks.
-- `BotOutputData.aggregatedBy` is deprecated in favour of `outputType`, and the constructor taking `aggregatedBy` in favour of the one taking `outputType`. `BotOutputData.spoken` is deprecated in favour of `willBeSpoken`.
+- `BotOutputData.aggregatedBy` is deprecated in favour of `outputType`, and the constructor taking `aggregatedBy` in favour of the one taking `outputType`.
 - `MsgServerToClient.Data.Error` is deprecated in favour of `ErrorData` and `ErrorResponseData`.
+
+# 1.2.0
+
+### Added
+
+- Added support for RTVI protocol 2.0.0: the client reports `"2.0.0"` in `client-ready`.
+- `BotOutputData` has `willBeSpoken`, `spokenStatus`, `spokenProgress` and `segmentId`, enabling word-level TTS progress tracking.
+- `LLMContextMessage.Role.System`, for a context message with the `system` role, which the OpenAI Realtime transport uses.
+- The client now logs a warning when the bot is running an older RTVI protocol version than the client.
+
+### Changed
+
+- ⚠️ `BotOutputData.spoken` is a `Boolean?` instead of a `Boolean`, as bots of RTVI 2.0.0 or later don't send it: read `willBeSpoken` instead.
+- ⚠️ `BotOutputData`'s constructor takes `aggregatedBy` before `spoken`, so `copy()` and its `componentN()` functions change accordingly.
+- ⚠️ The library is built with Kotlin 2.3.10 instead of 2.0.20, for Java 11 instead of Java 8, and depends on `kotlinx-serialization-json` 1.10.0 instead of 1.7.1 and `androidx.core:core-ktx` 1.17.0 instead of 1.13.1. An app needs `compileSdk` 36 and Android Gradle Plugin 8.9.1 or later, which `core-ktx` 1.17.0 requires, Kotlin 2.2 or later, and a `jvmTarget` of 11 or later.
+
+### Deprecated
+
+- `BotOutputData.spoken` is deprecated in favour of `willBeSpoken`.
 
 # 1.1.0
 
