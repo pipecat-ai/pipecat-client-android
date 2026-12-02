@@ -17,7 +17,7 @@ packages.) The base `PipecatClient` has no transport included.
 Add the following dependency to your `build.gradle` file:
 
 ```
-implementation "ai.pipecat:client:1.0.0"
+implementation "ai.pipecat:client:1.3.0"
 ```
 
 Then instantiate the `PipecatClient` from your code:
