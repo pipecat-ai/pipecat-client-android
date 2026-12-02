@@ -70,7 +70,7 @@ publishing {
         register<MavenPublication>("release") {
             groupId = "ai.pipecat"
             artifactId = "client"
-            version = "1.2.0"
+            version = "1.3.0"
 
             pom {
                 name.set("Pipecat Client")
