@@ -54,7 +54,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.UUID
 
-internal const val RTVI_PROTOCOL_VERSION = "2.3.0"
+internal const val RTVI_PROTOCOL_VERSION = "2.5.0"
 
 /**
  * A Pipecat client. Connects to an RTVI backend and handles bidirectional audio and video
@@ -242,6 +242,10 @@ open class PipecatClient<TransportType : Transport<ConnectParams>, ConnectParams
 
                     MsgServerToClient.Type.BotLlmMarker -> {
                         callbacks.onBotLLMMarker(JSON_INSTANCE.decodeFromJsonElement(msg.data))
+                    }
+
+                    MsgServerToClient.Type.FlowNodeEntered -> {
+                        callbacks.onFlowNodeEntered(JSON_INSTANCE.decodeFromJsonElement(msg.data))
                     }
 
                     MsgServerToClient.Type.SttRawText -> {

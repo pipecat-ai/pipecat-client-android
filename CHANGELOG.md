@@ -1,3 +1,11 @@
+# Unreleased
+
+### Added
+
+- Added support for RTVI protocol 2.5.0: the client reports `"2.5.0"` in `client-ready`.
+- `onFlowNodeEntered` reports each node a Pipecat Flows conversation enters, with `FlowNodeEnteredData`: the node, the node it left, the function that moved it, and their metadata (RTVI 2.4.0+). It has an empty default implementation.
+- `BotOutputData` has `speaker`, which of the bot's voices says the text when it speaks with several (RTVI 2.5.0+).
+
 # 1.3.0
 
 ### Added
