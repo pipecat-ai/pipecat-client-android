@@ -10,6 +10,7 @@ import ai.pipecat.client.types.BotLLMSearchResponseData
 import ai.pipecat.client.types.BotOutputData
 import ai.pipecat.client.types.BotReadyData
 import ai.pipecat.client.types.ErrorData
+import ai.pipecat.client.types.FlowNodeEnteredData
 import ai.pipecat.client.types.LLMRawText
 import ai.pipecat.client.types.LLMFunctionCallData
 import ai.pipecat.client.types.LLMFunctionCallInProgressData
@@ -107,6 +108,10 @@ class RecordingCallbacks : PipecatEventCallbacks() {
 
     override fun onBotLLMMarker(data: BotLLMMarkerData) {
         record("onBotLLMMarker", BotLLMMarkerData.serializer(), data)
+    }
+
+    override fun onFlowNodeEntered(data: FlowNodeEnteredData) {
+        record("onFlowNodeEntered", FlowNodeEnteredData.serializer(), data)
     }
 
     override fun onSTTRawText(data: STTRawTextData) {

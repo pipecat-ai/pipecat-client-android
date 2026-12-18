@@ -3,6 +3,7 @@ package ai.pipecat.client
 import ai.pipecat.client.types.BotOutputData
 import ai.pipecat.client.types.BotOutputProgressData
 import ai.pipecat.client.types.BotOutputType
+import ai.pipecat.client.types.TranscriptionSpeaker
 import ai.pipecat.client.utils.JSON_INSTANCE
 import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
@@ -49,9 +50,11 @@ class BotOutputDataTests {
             """
             {"text": "Hi there.", "output_type": "sentence", "segment_id": 3, "will_be_spoken": true,
              "spoken_status": "in-progress", "delivery": ["warm"],
-             "spoken_progress": {"accumulated_text": "Hi", "remaining_text": " there."}}
+             "spoken_progress": {"accumulated_text": "Hi", "remaining_text": " there."},
+             "speaker": {"label": "Host", "number": 2}}
             """
         )
+        assertEquals(TranscriptionSpeaker(label = "Host", number = 2), data.speaker)
         assertEquals(3, data.segmentId)
         assertEquals(true, data.willBeSpoken)
         assertEquals(BotOutputData.SpokenStatus.InProgress, data.spokenStatus)
