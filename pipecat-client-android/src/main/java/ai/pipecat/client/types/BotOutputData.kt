@@ -55,6 +55,13 @@ data class BotOutputData(
      * (alpha).
      */
     val delivery: List<String>? = null,
+
+    /**
+     * Protocol 2.5.0: Who says the text, when the bot speaks with several voices, such as two
+     * podcast hosts: their name, and their place among the bot's voices, numbered from 1. Every
+     * message about one segment carries the same speaker.
+     */
+    val speaker: TranscriptionSpeaker? = null,
 ) {
     @Deprecated("Use the constructor taking outputType instead. This constructor will be removed in a future version.")
     constructor(

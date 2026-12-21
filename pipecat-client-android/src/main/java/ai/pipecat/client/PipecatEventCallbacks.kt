@@ -9,6 +9,7 @@ import ai.pipecat.client.types.BotLLMSearchResponseData
 import ai.pipecat.client.types.BotOutputData
 import ai.pipecat.client.types.BotReadyData
 import ai.pipecat.client.types.ErrorData
+import ai.pipecat.client.types.FlowNodeEnteredData
 import ai.pipecat.client.types.LLMRawText
 import ai.pipecat.client.types.LLMFunctionCallData
 import ai.pipecat.client.types.LLMFunctionCallInProgressData
@@ -272,6 +273,13 @@ abstract class PipecatEventCallbacks {
      * with Pipecat's `bot_llm_marker_enabled` setting.
      */
     open fun onBotLLMMarker(data: BotLLMMarkerData) {}
+
+    /**
+     * Invoked each time the bot's conversation flow, built with Pipecat Flows, enters a node,
+     * including its first node and a node it enters again, before the bot responds in that node
+     * (RTVI 2.4.0+).
+     */
+    open fun onFlowNodeEntered(data: FlowNodeEnteredData) {}
 
     /**
      * Invoked with a transcription of the user's speech as the bot's STT produces it, including

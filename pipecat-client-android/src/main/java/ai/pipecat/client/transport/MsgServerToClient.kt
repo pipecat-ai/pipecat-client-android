@@ -90,6 +90,9 @@ data class MsgServerToClient(
 
         /** Text the bot's TTS speaks, as it speaks it. */
         const val TtsRawText = "tts-raw-text"
+
+        /** The bot's conversation flow entered a node. */
+        const val FlowNodeEntered = "flow-node-entered"
     }
 
     object Data {
