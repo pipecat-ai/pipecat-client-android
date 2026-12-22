@@ -21,17 +21,21 @@ Concrete transports (Daily, SmallWebRTC, Gemini Live, OpenAI Realtime) are **not
 python3 scripts/rtvi_protocol.py sync
 python3 scripts/rtvi_protocol.py generate   # regenerate only
 python3 scripts/rtvi_protocol.py check      # fails when the generated file is out of date
+
+# Fails when the version differs between the changelog, the README, Gradle and release-please's files
+python3 scripts/release.py check
 ```
 
 - Gradle needs Java 17.
-- The script runs on macOS's own `/usr/bin/python3` (3.9), with no dependencies: keep it to the standard library and 3.9's syntax. CI runs `check` in a `python:3.9` container.
+- The scripts run on macOS's own `/usr/bin/python3` (3.9), with no dependencies: keep them to the standard library and 3.9's syntax. CI runs `rtvi_protocol.py check` in a `python:3.9` container.
 - `minSdk` is 24: use `android.util.Base64`, not `java.util.Base64`.
 
 ## Commits, changelog, releases
 
-- Commit messages are plain sentences ending with a period, not Conventional Commits.
-- `CHANGELOG.md` has an entry per release, with `### Added`, `### Changed`, `### Deprecated`, `### Removed` and `### Fixed` sections. Add changes under `# Unreleased`; a breaking change is marked ⚠️ and says what an app changes.
-- A release sets the publication's `version` in `pipecat-client-android/build.gradle.kts` and names the changelog entry after it.
+- Commit messages follow Conventional Commits, which choose the release's version: `feat:` for a feature (minor), `fix:` for a fix (patch), `feat!:` or a `BREAKING CHANGE:` footer for a breaking change (major), and `chore:`, `docs:`, `test:`, `refactor:`, `ci:` or `build:` for the rest. The description after the type is a lowercase phrase, such as `fix: settle a request the transport failed to send`. CI fails a pull request without one. Pull requests merge with merge commits, not squashed.
+- `CHANGELOG.md` is hand-written, for app developers: an entry per release, with `### Added`, `### Changed`, `### Deprecated`, `### Removed` and `### Fixed` sections. Add changes under `# Unreleased`; a breaking change is marked ⚠️ and says what an app changes. CI fails a pull request that changes `src/main/` without changing `CHANGELOG.md`, unless it's labeled `no-changelog`.
+- Releases are release-please's (`RELEASE.md` explains them): `.github/workflows/release-please.yaml` keeps a "chore: release <version>" pull request, which sets the version in `.release-please-manifest.json`, `version.txt`, the README and `libraryVersion` in `pipecat-client-android/build.gradle.kts` (the lines marked `x-release-please`), and its curate job dates the `# Unreleased` entry with `scripts/release.py curate`. Merging it tags the version, publishes the GitHub release and uploads to Maven Central. Don't set a version by hand; a `Release-As: <version>` commit footer chooses one. `release-please.yaml`, `pull-request.yaml`, `dependabot.yml`, `scripts/release.py` and `RELEASE.md` are the same in the transports' repository: keep the copies in sync.
+- CI's Transports job builds the transports' `main` against this client, published locally as `-PpipecatVersion=0.0.0-ci`.
 
 ## Architecture
 

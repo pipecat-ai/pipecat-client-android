@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - "**"
+  # Release Please runs it on the release pull request, which doesn't start workflows.
   workflow_dispatch:
     inputs:
       sdk_git_ref:
@@ -17,7 +18,22 @@ concurrency:
   group: build-android-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
+  version:
+    name: "Version"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.sdk_git_ref || github.ref }}
+
+      - name: Check the version is the same everywhere
+        run: python3 scripts/release.py check
+
   tests:
     name: "Tests"
     runs-on: ubuntu-latest
@@ -79,3 +95,40 @@ jobs:
         with:
           name: PipecatClientAndroid-Repo
           path: build/PipecatLocalRepo
+
+  transports:
+    name: "Transports"
+    runs-on: ubuntu-latest
+    env:
+      # Not a released version, so Gradle can only find it in the local Maven repository.
+      CLIENT_VERSION: 0.0.0-ci
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.sdk_git_ref || github.ref }}
+          path: client
+
+      - name: Checkout the transports
+        uses: actions/checkout@v4
+        with:
+          repository: pipecat-ai/pipecat-client-android-transports
+          ref: main
+          path: transports
+
+      - name: "Install Java"
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Publish this client to the local Maven repository
+        working-directory: client
+        run: ./gradlew :pipecat-client-android:publishToMavenLocal -PpipecatVersion="$CLIENT_VERSION"
+
+      - name: Build the transports against it
+        working-directory: transports
+        run: |
+          sed -i "s/^pipecatClient = .*/pipecatClient = \"$CLIENT_VERSION\"/" gradle/libs.versions.toml
+          grep -qx "pipecatClient = \"$CLIENT_VERSION\"" gradle/libs.versions.toml
+          ./gradlew assembleRelease

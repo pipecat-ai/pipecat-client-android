@@ -6,7 +6,7 @@
 - `onFlowNodeEntered` reports each node a Pipecat Flows conversation enters, with `FlowNodeEnteredData`: the node, the node it left, the function that moved it, and their metadata (RTVI 2.4.0+). It has an empty default implementation.
 - `BotOutputData` has `speaker`, which of the bot's voices says the text when it speaks with several (RTVI 2.5.0+).
 
-# 1.3.0
+# 1.3.0 — 2026-12-02
 
 ### Added
 
@@ -39,7 +39,7 @@
 - `BotOutputData.aggregatedBy` is deprecated in favour of `outputType`, and the constructor taking `aggregatedBy` in favour of the one taking `outputType`.
 - `MsgServerToClient.Data.Error` is deprecated in favour of `ErrorData` and `ErrorResponseData`.
 
-# 1.2.0
+# 1.2.0 — 2026-07-17
 
 ### Added
 
@@ -58,7 +58,7 @@
 
 - `BotOutputData.spoken` is deprecated in favour of `willBeSpoken`.
 
-# 1.1.0
+# 1.1.0 — 2025-12-17
 
 - Update signature of `Transport.deserializeConnectParams()` to also take the startBot `APIRequest`.
 
@@ -74,7 +74,7 @@
   the LLM text is aggregated, you can handle custom `aggregated_by` fields, like `"code"` or
   `"address"` or `"url"`, allowing the server to do the parsing.
 
-# 1.0.2
+# 1.0.2 — 2025-10-03
 
 - Added new `sendText()` method to support the new RTVI `send-text` event. The method
   takes a string, along with an optional set of options to control whether the bot
@@ -83,11 +83,11 @@
 
 - `appendToContext()` has been deprecated in favor of the new `sendText()` method. 
 
-# 1.0.1
+# 1.0.1 — 2025-09-17
 
 - Changed content type `startBot()` POST request for compatibility reasons 
 
-# 1.0.0
+# 1.0.0 — 2025-08-29
 
 - Added:
   - Methods:
@@ -124,19 +124,19 @@
   - `RTVIClientOptions` -> `PipecatClientOptions`
   - `onPipecatMetrics()` -> `onMetrics()`
 
-# 0.3.4
+# 0.3.4 — 2025-06-09
 
 - Added `onServerMessage` callback
 
-# 0.3.3
+# 0.3.3 — 2025-03-20
 
 - Made `timestamp` and `userId` fields optional in `Transcript`
 
-# 0.3.0
+# 0.3.0 — 2024-12-11
 
 - Project renamed to `pipecat-client-android`
 
-# 0.2.1
+# 0.2.1 — 2024-10-16
 
 - Added callbacks:
   - onBotLLMStarted
@@ -144,7 +144,7 @@
   - onBotTTSStarted
   - onBotTTSStopped
 
-# 0.2.0
+# 0.2.0 — 2024-10-10
 
 - Renamed:
   - `VoiceClient` to `RTVIClient`
