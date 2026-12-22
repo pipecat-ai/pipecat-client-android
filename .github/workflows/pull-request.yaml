@@ -1,0 +1,55 @@
+name: Pull request
+
+# What release-please needs of a pull request (see RELEASE.md). Apart from CI, so
+# that adding a label doesn't build everything again.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BASE: ${{ github.event.pull_request.base.sha }}
+  HEAD: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  changelog:
+    name: "Changelog"
+    if: >-
+      !startsWith(github.head_ref, 'release-please--') &&
+      !contains(github.event.pull_request.labels.*.name, 'no-changelog')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check the changelog
+        run: |
+          changed=$(git diff --name-only "$BASE...$HEAD")
+          if printf '%s\n' "$changed" | grep -q '/src/main/' && ! printf '%s\n' "$changed" | grep -qx 'CHANGELOG.md'; then
+            echo "::error::This pull request changes the library without a CHANGELOG.md entry under '# Unreleased'. Add one, or the no-changelog label when apps see no change."
+            exit 1
+          fi
+
+  commits:
+    name: "Commits"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check for a Conventional Commit
+        run: |
+          # release-please chooses the version from these: feat for a minor release, fix for a patch one.
+          pattern='^(feat|fix|perf|revert|docs|style|chore|refactor|test|build|ci)(\([^)]+\))?!?: .+'
+          subjects=$(git log --format=%s "$BASE..$HEAD")
+          if ! printf '%s\n' "$subjects" | grep -E "$pattern" > /dev/null; then
+            echo "::error::No commit in this pull request follows Conventional Commits, as release-please needs: <type>(<optional scope>): <description>, such as 'feat: add sendDTMF' or 'fix(deps): update okhttp to 4.12.0'."
+            exit 1
+          fi

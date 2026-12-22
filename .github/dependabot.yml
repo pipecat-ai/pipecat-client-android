@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # The actions the workflows use.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # A Conventional Commit, which CI requires.
+    commit-message:
+      prefix: "ci"
+    # A compromised release is usually caught within days; a week's wait keeps
+    # it out of the workflows that tag and publish releases.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        update-types: [minor, patch]

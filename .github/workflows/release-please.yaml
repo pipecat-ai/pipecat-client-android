@@ -1,0 +1,151 @@
+name: Release Please
+
+# KEEP IN SYNC: this file is the same in pipecat-ai/pipecat-client-android and in
+# pipecat-ai/pipecat-client-android-transports; apply fixes to both copies.
+#
+# release-please keeps a release pull request with the next version, from the
+# Conventional Commits since the last release, and when it merges, tags the
+# version and publishes its GitHub release (see RELEASE.md). The publish job
+# then uploads that version to Maven Central.
+#
+# The changelog is hand-written, so release-please doesn't write it: after each
+# run, the curate job dates the `# Unreleased` entry on the release branch and
+# makes it the pull request's notes, which release-please publishes. It reapplies
+# this every run, as release-please force-pushes its branch.
+#
+# What GITHUB_TOKEN does doesn't start workflows. So publish is a job here, not a
+# workflow the tag starts, and curate dispatches ci.yaml on the release branch,
+# whose checks then show on the pull request.
+
+on:
+  push:
+    branches:
+      - main
+  # Without a tag, re-curates the release pull request. With one, only publishes it.
+  workflow_dispatch:
+    inputs:
+      tag:
+        type: string
+        description: "A released tag, such as 1.4.0, to publish to Maven Central when its publish job failed"
+
+# Two quick pushes would otherwise race: one run's curate push can be rejected
+# after the other run force-pushes the release branch.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    if: ${{ !inputs.tag }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  curate:
+    needs: release-please
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Date the changelog on the release pull request
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Listed here rather than from release-please's outputs, which leave out a pull request it found up to date.
+          gh pr list --label "autorelease: pending" --state open --json number,headRefName,title \
+            --jq '.[] | [.number, .headRefName, .title] | @tsv' |
+          while IFS=$'\t' read -r number branch title; do
+            echo "::group::Curating #$number ($title)"
+            version=$(printf '%s\n' "$title" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -n 1)
+            git fetch -q origin "$branch"
+            git checkout -q -B "$branch" "origin/$branch"
+            gh pr view "$number" --json body --jq .body > "$RUNNER_TEMP/body.md"
+            python3 scripts/release.py curate "$version" --body "$RUNNER_TEMP/body.md" --out "$RUNNER_TEMP/curated.md"
+            python3 scripts/release.py check
+
+            changed=false
+            if ! git diff --quiet; then
+              git commit -q -am "chore: date the changelog for $version"
+              git push -q origin "HEAD:$branch"
+              changed=true
+            fi
+            if ! diff -q <(tr -d '\r' < "$RUNNER_TEMP/body.md" | sed -e 's/[[:space:]]*$//') \
+                         <(sed -e 's/[[:space:]]*$//' "$RUNNER_TEMP/curated.md") > /dev/null; then
+              gh pr edit "$number" --body-file "$RUNNER_TEMP/curated.md"
+            fi
+            if [ "$changed" = true ]; then
+              gh workflow run ci.yaml --ref "$branch"
+            fi
+            echo "::endgroup::"
+          done
+
+  publish:
+    needs: release-please
+    # On a run for a tag, release-please is skipped, which would skip this too without the status check.
+    if: ${{ !cancelled() && (needs.release-please.outputs.release_created == 'true' || inputs.tag) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: maven-central
+    env:
+      TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+      # USER_MANAGED stops once the portal has validated the upload, for someone
+      # to publish it there. AUTOMATIC publishes it without that step.
+      PUBLISHING_TYPE: USER_MANAGED
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+
+      - name: Check whether Maven Central has it
+        id: central
+        run: |
+          python3 scripts/release.py check
+          published=$(python3 scripts/release.py published "$TAG")
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          if [ "$published" = true ]; then
+            echo "::notice::Maven Central already has $TAG."
+          fi
+
+      - name: Install Java
+        if: steps.central.outputs.published != 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Run the unit tests
+        if: steps.central.outputs.published != 'true'
+        run: ./gradlew testDebugUnitTest
+
+      - name: Generate the signed Maven repository
+        if: steps.central.outputs.published != 'true'
+        env:
+          RTVI_GPG_SIGNING_KEY: ${{ secrets.RTVI_GPG_SIGNING_KEY }}
+          RTVI_GPG_SIGNING_PASSPHRASE: ${{ secrets.RTVI_GPG_SIGNING_PASSPHRASE }}
+        run: ./gradlew publishAllPublicationsToPipecatLocalRepoRepository
+
+      - name: Publish to Maven Central
+        if: steps.central.outputs.published != 'true'
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: python3 scripts/release.py publish "$TAG" --type "$PUBLISHING_TYPE"

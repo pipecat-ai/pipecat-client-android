@@ -1,5 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+val libraryVersion = "1.3.0" // x-release-please-version
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.jetbrains.kotlin.android)
@@ -70,7 +72,8 @@ publishing {
         register<MavenPublication>("release") {
             groupId = "ai.pipecat"
             artifactId = "client"
-            version = "1.3.0"
+            // CI builds the transports against this client under a version that isn't released.
+            version = providers.gradleProperty("pipecatVersion").getOrElse(libraryVersion)
 
             pom {
                 name.set("Pipecat Client")
