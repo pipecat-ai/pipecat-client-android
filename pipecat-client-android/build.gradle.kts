@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-val libraryVersion = "1.3.0" // x-release-please-version
+val libraryVersion = "1.4.0" // x-release-please-version
 
 plugins {
     alias(libs.plugins.android.library)

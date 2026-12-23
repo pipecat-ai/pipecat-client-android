@@ -18,7 +18,7 @@ Add the following dependency to your `build.gradle` file:
 
 <!-- x-release-please-start-version -->
 ```
-implementation "ai.pipecat:client:1.3.0"
+implementation "ai.pipecat:client:1.4.0"
 ```
 <!-- x-release-please-end -->
 
