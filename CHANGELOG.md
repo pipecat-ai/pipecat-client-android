@@ -6,6 +6,10 @@
 - `onFlowNodeEntered` reports each node a Pipecat Flows conversation enters, with `FlowNodeEnteredData`: the node, the node it left, the function that moved it, and their metadata (RTVI 2.4.0+). It has an empty default implementation.
 - `BotOutputData` has `speaker`, which of the bot's voices says the text when it speaks with several (RTVI 2.5.0+).
 
+### Fixed
+
+- The library is published with its sources again, which 1.2.0 and 1.3.0 left out, so Android Studio shows its code and documentation.
+
 # 1.3.0 — 2026-12-02
 
 ### Added

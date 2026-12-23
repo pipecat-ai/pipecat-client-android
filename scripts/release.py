@@ -345,9 +345,9 @@ def bundle(version: str, repo: Path) -> bytes:
             # Only the version's own files: the portal keeps maven-metadata.xml itself.
             files = sorted(path for path in directory.glob(f"{artifact}-{version}*") if path.is_file())
             names = {path.name for path in files}
-            for extension in ("pom", "aar"):
-                if f"{artifact}-{version}.{extension}" not in names:
-                    raise ReleaseError(f"{directory} has no {artifact}-{version}.{extension}: generate it with Gradle")
+            for suffix in (".pom", ".aar", "-sources.jar"):
+                if f"{artifact}-{version}{suffix}" not in names:
+                    raise ReleaseError(f"{directory} has no {artifact}-{version}{suffix}: generate it with Gradle")
             for path in files:
                 if path.suffix in (".pom", ".aar", ".module", ".jar"):
                     if f"{path.name}.asc" not in names:
