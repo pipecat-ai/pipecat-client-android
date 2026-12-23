@@ -74,12 +74,9 @@ For a release that changes what the transports do, also connect to a bot with ea
 
 Merging the release pull request makes release-please, on that push to `main`, tag the pull request's last commit on `main` with the version, such as `1.4.0`, and publish its GitHub release. The workflow's publish job then, from the tag, runs the unit tests, generates the signed Maven repository, and uploads it to the [Central Portal](https://central.sonatype.com/publishing/deployments) with `scripts/release.py publish`.
 
-`PUBLISHING_TYPE` in `release-please.yaml` says what happens next:
+The portal publishes it once it's validated, and the job waits for that, which can take half an hour. To check an upload in the portal before it's published, set `PUBLISHING_TYPE` in `release-please.yaml` to `USER_MANAGED`: the job then ends once it's validated, and someone with access to the `ai.pipecat` namespace clicks **Publish** there.
 
-- `USER_MANAGED`: the job ends once the portal has validated the upload. Someone with access to the `ai.pipecat` namespace checks it in the portal and clicks **Publish**.
-- `AUTOMATIC`: the portal publishes it once validated, and the job waits for it.
-
-**A version on Maven Central can't be replaced or removed.** A bad release is fixed by releasing the next version.
+**Merging the release pull request is the last step, and a version on Maven Central can't be replaced or removed.** A bad release is fixed by releasing the next version.
 
 ## Releasing the transports after the client
 
@@ -96,10 +93,10 @@ The transports keep the client's major and minor version: when the client is ahe
 
 So releasing the client and its transports is:
 
-1. Merge the client's release pull request, and publish it in the portal when `PUBLISHING_TYPE` is `USER_MANAGED`.
+1. Merge the client's release pull request.
 2. Once Maven Central has it, run the transports' Follow Client workflow from its Actions tab. It also runs by itself, but GitHub can start scheduled runs hours late.
 3. Merge its pull request once CI passes. The transports' release pull request then has the new client.
-4. Merge the transports' release pull request, and publish it the same way.
+4. Merge the transports' release pull request.
 
 A change only to a transport releases on its own, without the client, the same way as any other change.
 
@@ -143,5 +140,5 @@ python3 scripts/release.py publish <version> --dry-run
 - **No release pull request:** no commit since the last release is a `feat:`, `fix:` or other type that releases. Add a `Release-As:` commit to release anyway.
 - **The release pull request's changelog isn't dated:** the Release Please workflow's curate job failed; its log says why, often `release.py check`. Fix `main`, or run the workflow from the Actions tab.
 - **A merged release wasn't tagged:** the Release Please workflow's release-please job failed on the push of the merge; run the workflow from the Actions tab.
-- **A tagged release isn't on Maven Central:** look at its deployment in the portal first. If it's waiting there, publish it. If it failed or there's none, drop the failed one and run the Release Please workflow from the Actions tab with the tag, which only publishes. If the tagged code itself is at fault, fix it and release the next version.
+- **A tagged release isn't on Maven Central:** look at its deployment in the portal first. If it's still publishing, wait for it, even when the job gave up; if it's waiting there, publish it. If it failed or there's none, drop the failed one and run the Release Please workflow from the Actions tab with the tag, which only publishes. If the tagged code itself is at fault, fix it and release the next version.
 - **The transports didn't get a Follow Client pull request:** Maven Central must have the client, and the client's `main` its changelog entry. Run the workflow from the Actions tab to see why.

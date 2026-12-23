@@ -110,9 +110,9 @@ jobs:
     environment: maven-central
     env:
       TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
-      # USER_MANAGED stops once the portal has validated the upload, for someone
-      # to publish it there. AUTOMATIC publishes it without that step.
-      PUBLISHING_TYPE: USER_MANAGED
+      # AUTOMATIC publishes the upload once the portal has validated it.
+      # USER_MANAGED stops there, for someone to publish it in the portal.
+      PUBLISHING_TYPE: AUTOMATIC
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
