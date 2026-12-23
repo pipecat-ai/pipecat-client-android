@@ -70,8 +70,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # Listed here rather than from release-please's outputs, which leave out a pull request it found up to date.
-          gh pr list --label "autorelease: pending" --state open --json number,headRefName,title \
-            --jq '.[] | [.number, .headRefName, .title] | @tsv' |
+          # Only release-please's own: anyone who can label a pull request could otherwise have this run its branch's
+          # code, or push to the branch here that a fork's is named after.
+          gh pr list --label "autorelease: pending" --state open --json number,headRefName,title,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not)
+              | select(.headRefName | startswith("release-please--branches--main"))
+              | [.number, .headRefName, .title] | @tsv' |
           while IFS=$'\t' read -r number branch title; do
             echo "::group::Curating #$number ($title)"
             version=$(printf '%s\n' "$title" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -n 1)
