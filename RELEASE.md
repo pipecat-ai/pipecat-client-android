@@ -23,7 +23,7 @@ The Pipecat Android client, [pipecat-client-android](https://github.com/pipecat-
 | `feat!:`, or a `BREAKING CHANGE:` footer | `feat!: remove onUserTranscript` | major: 1.4.0 → 2.0.0 |
 | `chore:`, `docs:`, `test:`, `refactor:`, `ci:`, `build:`, `style:` | `docs: explain sendFile` | none by itself |
 
-A pull request needs at least one Conventional Commit, which CI checks. Merge pull requests with merge commits, not by squashing: release-please reads each commit on `main`, and a squashed one has only the pull request's title, which CI doesn't check.
+A pull request needs at least one Conventional Commit, which CI checks. Merge pull requests, the release ones too, with **Rebase and merge**: `main` requires a linear history, which rules out merge commits, and release-please reads each commit on `main`, which squashing would replace with one titled after the pull request, a title CI doesn't check.
 
 **The changelog** says what changed, for app developers. Add a line to the `# Unreleased` entry at the top of `CHANGELOG.md`, under the section it belongs to, creating the entry or the section when missing:
 
@@ -45,7 +45,7 @@ CI fails a pull request that changes a module's `src/main/` without changing `CH
 
 ## The release pull request
 
-On each push to `main`, the **Release Please** workflow opens or updates the release pull request, from the `release-please--branches--main` branch, labeled `autorelease: pending`:
+On each push to `main`, the **Release Please** workflow opens or updates the release pull request, from the `release-please--branches--main--components--<repository>` branch, labeled `autorelease: pending`:
 
 - release-please chooses the version from the commits since the last release, and sets it in `.release-please-manifest.json`, `version.txt`, each module's `libraryVersion` in `build.gradle.kts`, marked `x-release-please-version`, and the README's dependencies, between its `x-release-please` comments.
 - Its curate job then dates the `# Unreleased` entry as `# <version> — <date>`, with `scripts/release.py curate`, and makes that entry the pull request's notes, which the GitHub release publishes. Without an `# Unreleased` entry, the notes release-please generated from the commits become the changelog's entry.
@@ -72,7 +72,7 @@ For a release that changes what the transports do, also connect to a bot with ea
 
 ## Publishing
 
-Merging the release pull request makes release-please, on that push to `main`, tag the merge commit with the version, such as `1.4.0`, and publish its GitHub release. The workflow's publish job then, from the tag, runs the unit tests, generates the signed Maven repository, and uploads it to the [Central Portal](https://central.sonatype.com/publishing/deployments) with `scripts/release.py publish`.
+Merging the release pull request makes release-please, on that push to `main`, tag the pull request's last commit on `main` with the version, such as `1.4.0`, and publish its GitHub release. The workflow's publish job then, from the tag, runs the unit tests, generates the signed Maven repository, and uploads it to the [Central Portal](https://central.sonatype.com/publishing/deployments) with `scripts/release.py publish`.
 
 `PUBLISHING_TYPE` in `release-please.yaml` says what happens next:
 
@@ -132,10 +132,11 @@ python3 scripts/release.py publish <version> --dry-run
 
 ## Repository settings
 
-1. Under **Settings → Actions → General**, turn on **Allow GitHub Actions to create and approve pull requests**.
-2. Under **Settings → Environments**, create `maven-central`, limited to the `main` branch, with the secrets `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD`: a user token generated in the Central Portal by an account with access to the `ai.pipecat` namespace.
-3. Keep the `RTVI_GPG_SIGNING_KEY` and `RTVI_GPG_SIGNING_PASSPHRASE` secrets, which sign the release.
-4. Create the `no-changelog` label. release-please creates its `autorelease:` labels itself.
+1. Under **Settings → General → Pull Requests**, turn on **Allow rebase merging**, and turn off **Allow squash merging**.
+2. Under **Settings → Actions → General**, turn on **Allow GitHub Actions to create and approve pull requests**.
+3. Under **Settings → Environments**, create `maven-central`, limited to the `main` branch, with the secrets `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD`: a user token generated in the Central Portal by an account with access to the `ai.pipecat` namespace.
+4. Keep the `RTVI_GPG_SIGNING_KEY` and `RTVI_GPG_SIGNING_PASSPHRASE` secrets, which sign the release.
+5. Create the `no-changelog` label. release-please creates its `autorelease:` labels itself.
 
 ## When something goes wrong
 
